@@ -1,0 +1,137 @@
+/**
+ * 设计令牌（Design Tokens）— 单一真源
+ * ------------------------------------------------------------------
+ * 全站视觉以语义令牌表达，组件层只消费令牌，禁止散落魔法色值/圆角/阴影。
+ * 通用设计令牌；可按品牌替换色值，变量名保持不变。
+ *
+ * 层级：primitive（原始值）→ semantic（语义）→ component（组件级别名）
+ * 主题切换只需覆盖 :root 或 [data-theme] 下的语义层。
+ */
+:root {
+  /* ---------- primitive: palette ---------- */
+  --c-blue-50: #eff6ff;
+  --c-blue-100: #dbeafe;
+  --c-blue-500: #3b82f6;
+  --c-blue-600: #2563eb;
+  --c-blue-700: #1d4ed8;
+  --c-slate-50: #f8fafc;
+  --c-slate-100: #f1f5f9;
+  --c-slate-200: #e2e8f0;
+  --c-slate-300: #cbd5e1;
+  --c-slate-400: #94a3b8;
+  --c-slate-500: #64748b;
+  --c-slate-600: #475569;
+  --c-slate-800: #1e293b;
+  --c-slate-900: #0f172a;
+  --c-emerald-50: #ecfdf5;
+  --c-emerald-600: #059669;
+  --c-emerald-700: #047857;
+  --c-amber-50: #fffbeb;
+  --c-amber-600: #d97706;
+  --c-amber-700: #b45309;
+  --c-rose-50: #fff1f2;
+  --c-rose-600: #e11d48;
+  --c-rose-700: #be123c;
+
+  /* ---------- semantic: color ---------- */
+  --color-brand: var(--c-blue-600);
+  --color-brand-strong: var(--c-blue-700);
+  --color-brand-soft: var(--c-blue-50);
+  --color-brand-line: var(--c-blue-100);
+
+  --color-bg: var(--c-slate-50);
+  --color-surface: #ffffff;
+  --color-surface-subtle: var(--c-slate-100);
+  --color-border: var(--c-slate-200);
+  --color-border-strong: var(--c-slate-300);
+
+  --color-text: #1b2536;
+  --color-text-secondary: var(--c-slate-600);
+  --color-text-muted: var(--c-slate-500);
+  --color-text-inverse: #ffffff;
+
+  --color-side: var(--c-slate-900);
+  --color-side-soft: var(--c-slate-800);
+  --color-side-text: var(--c-slate-300);
+  --color-side-muted: var(--c-slate-500);
+
+  --color-success: var(--c-emerald-600);
+  --color-success-soft: var(--c-emerald-50);
+  --color-warning: var(--c-amber-600);
+  --color-warning-soft: var(--c-amber-50);
+  --color-danger: var(--c-rose-600);
+  --color-danger-soft: var(--c-rose-50);
+
+  /* ---------- semantic: typography ---------- */
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+    "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --font-mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  --text-xs: 11px;
+  --text-sm: 12px;
+  --text-md: 13px;
+  --text-base: 14px;
+  --text-lg: 16px;
+  --text-xl: 19px;
+  --text-2xl: 21px;
+  --weight-normal: 400;
+  --weight-medium: 600;
+  --weight-bold: 700;
+
+  /* ---------- semantic: spacing (4px rhythm) ---------- */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+
+  /* ---------- semantic: radius ---------- */
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 14px;
+  --radius-pill: 999px;
+
+  /* ---------- semantic: elevation ---------- */
+  --shadow-1: 0 1px 2px rgba(15, 23, 42, .05);
+  --shadow-2: 0 1px 2px rgba(15, 23, 42, .05), 0 8px 24px -12px rgba(15, 23, 42, .16);
+  --shadow-3: 0 20px 60px rgba(15, 23, 42, .22);
+
+  /* ---------- semantic: motion ---------- */
+  --motion-fast: 120ms;
+  --motion-normal: 180ms;
+  --ease-standard: cubic-bezier(.2, .7, .3, 1);
+  --focus-ring: 0 0 0 3px rgba(37, 99, 235, .22);
+
+  /* ---------- semantic: layout ---------- */
+  --layout-sidebar-w: 224px;
+  --layout-topbar-h: 58px;
+  --layout-content-max: 1400px;
+  --z-modal: 50;
+  --z-toast: 60;
+
+  /* ---------- legacy aliases（向后兼容：旧类名继续可用） ---------- */
+  --bg: var(--color-bg);
+  --surface: var(--color-surface);
+  --border: var(--color-border);
+  --text: var(--color-text);
+  --muted: var(--color-text-muted);
+  --primary: var(--color-brand);
+  --primary-dark: var(--color-brand-strong);
+  --side: var(--color-side);
+  --side-soft: var(--color-side-soft);
+  --ok: var(--color-success);
+  --warn: var(--color-warning);
+  --danger: var(--color-danger);
+
+  color-scheme: light;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-fast: 0ms;
+    --motion-normal: 0ms;
+  }
+}
