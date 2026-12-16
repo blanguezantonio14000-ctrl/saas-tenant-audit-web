@@ -48,6 +48,18 @@ export const GROUPS: MenuGroup[] = [
       { id: 'alerts', label: '安全告警', icon: '⚑', perm: 'audit:read' },
     ],
   },
+  {
+    // ADR-GOV/ORG/RET/ALERT/P1：今天新增的后端治理能力，统一归入治理域。
+    id: 'M08', name: '治理与合规', icon: '⬡',
+    children: [
+      { id: 'policy-governance', label: '权限治理', icon: '◈', perm: 'tenant:read' },
+      { id: 'org-governance', label: '组织层级', icon: '⬢', perm: 'tenant:read' },
+      { id: 'retention', label: '留存归档', icon: '▧', perm: 'audit:read' },
+      { id: 'alert-engineering', label: '告警与 SIEM', icon: '⚑', perm: 'audit:read' },
+      { id: 'data-safety', label: '数据安全', icon: '⛨', perm: 'audit:read' },
+      { id: 'delivery-sla', label: '投递与 SLA', icon: '⇄', perm: 'audit:read' },
+    ],
+  },
 ];
 
 /** 扁平菜单，由 GROUPS 派生，供权限判定与路由解析复用。 */

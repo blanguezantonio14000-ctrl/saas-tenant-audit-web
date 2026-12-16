@@ -18,6 +18,10 @@ import {
   AlertsPage, AuditPage, DepartmentsPage, ExportsPage, MembersPage, OverviewPage,
   PermissionsPage, TenantsPage,
 } from './pages';
+import {
+  AlertEngineeringPage, DataSafetyPage, DeliverySlaPage, OrgGovernancePage,
+  PolicyGovernancePage, RetentionPage,
+} from './pages/Governance';
 
 const TENANT_KEY = 'tenant-audit-web.tenant_id';
 
@@ -35,6 +39,13 @@ function renderPage(
     case 'audit': return <AuditPage tenantId={tenantId} permissions={permissions} />;
     case 'exports': return <ExportsPage tenantId={tenantId} permissions={permissions} />;
     case 'alerts': return <AlertsPage tenantId={tenantId} permissions={permissions} />;
+    // ADR-GOV/ORG/RET/ALERT/P1：今天新增的治理能力
+    case 'policy-governance': return <PolicyGovernancePage tenantId={tenantId} permissions={permissions} />;
+    case 'org-governance': return <OrgGovernancePage tenantId={tenantId} permissions={permissions} />;
+    case 'retention': return <RetentionPage tenantId={tenantId} permissions={permissions} />;
+    case 'alert-engineering': return <AlertEngineeringPage tenantId={tenantId} permissions={permissions} />;
+    case 'data-safety': return <DataSafetyPage tenantId={tenantId} permissions={permissions} />;
+    case 'delivery-sla': return <DeliverySlaPage tenantId={tenantId} permissions={permissions} />;
     default: return <OverviewPage tenantId={tenantId} permissions={permissions} />;
   }
 }

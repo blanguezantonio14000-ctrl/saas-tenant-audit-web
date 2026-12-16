@@ -16,6 +16,164 @@ export interface ApiEnvelope<T> {
   timestamp: string;
 }
 
+// ---------------------------------------------------------------------------
+// 治理能力 DTO（ADR-GOV / ORG / RET / ALERT / P1；与后端 serde 字段 camelCase 对齐）
+// ---------------------------------------------------------------------------
+
+export interface PageList<T> {
+  items: T[];
+  size?: number;
+  limit?: number;
+}
+
+/** 策略治理：过度授权 finding。 */
+export interface GovernanceFinding {
+  findingId: string;
+  kind: string;
+  severity: 'CRITICAL' | 'HIGH' | 'MEDIUM' | 'LOW';
+  policyId: string;
+  message: string;
+  recommendation: string;
+}
+
+export interface GovernanceSummary {
+  totalPolicies: number;
+  findingCount: number;
+  overPrivilegedScore: number;
+  bySeverity?: Record<string, number>;
+}
+
+/** 权限边界。 */
+export interface PermissionBoundaryVo {
+  boundaryId: string;
+  tenantId: number;
+  principals: string[];
+  maximumActions: string[];
+  maximumResources: string[];
+  status: string;
+  description?: string | null;
+}
+
+/** 策略可达性不可达 finding。 */
+export interface UnreachableFinding {
+  policyId: string;
+  kind: 'CONTRADICTORY_CONDITION' | 'ALLOW_COVERED_BY_DENY' | 'WILDCARD_SWALLOWED';
+  reason: string;
+}
+
+/** 组织树节点。 */
+export interface OrgNodeVo {
+  orgId: string;
+  organizationId: string;
+  parentOrgId: string | null;
+  nodeType: 'ROOT' | 'OU' | 'ACCOUNT';
+  name: string;
+  path: string;
+  depth: number;
+}
+
+/** 留存策略与合规报告。 */
+export interface RetentionPolicyVo {
+  policyId: string;
+  tenantId: number;
+  onlineDays: number;
+  analyzeDays: number;
+  archiveDays: number;
+  enabled: boolean;
+}
+
+export interface ComplianceReport {
+  onlineDays: number;
+  analyzeDays: number;
+  archiveDays: number;
+  complianceMinDays: number;
+  compliant: boolean;
+  reason: string;
+}
+
+export interface ArchiveManifestVo {
+  batchId: string;
+  eventCount: number;
+  tier: string;
+  objectKey: string;
+  status: string;
+  retryCount: number;
+  publishedAt?: string | null;
+}
+
+/** 告警规则与通知通道。 */
+export interface AlertRuleVo {
+  ruleId: string;
+  tenantId: number;
+  alertType: string;
+  mode: 'STATIC_COUNT' | 'DYNAMIC_BASELINE';
+  thresholdCount: number;
+  windowMinutes: number;
+  baselineMultiplier: number;
+  minBaseline: number;
+  severity: string;
+  status: string;
+}
+
+export interface AlertChannelVo {
+  channelId: string;
+  tenantId: number;
+  channelType: string;
+  endpointMasked: string;
+  alertTypes?: unknown;
+  status: string;
+}
+
+export interface SiemExportVo {
+  siemEventId: string;
+  alertId: string;
+  alertType: string;
+  severity: string;
+  schemaVersion: string;
+  status: string;
+  retryCount: number;
+  publishedAt?: string | null;
+}
+
+/** 写入前脱敏规则。 */
+export interface RedactionRuleVo {
+  ruleId: string;
+  fieldPath: string;
+  action: 'MASK' | 'DELETE' | 'HASH' | 'PARTIAL';
+  keepPrefix: number;
+  keepSuffix: number;
+  status: string;
+}
+
+/** 多目的地投递。 */
+export interface DeliveryDestinationVo {
+  destinationId: string;
+  destinationType: string;
+  status: string;
+}
+
+export interface DeliveryOutboxVo {
+  deliveryId: string;
+  destinationId: string;
+  topic: string;
+  status: string;
+  retryCount: number;
+  publishedAt?: string | null;
+}
+
+/** 权限生效 SLA。 */
+export interface SlaReportVo {
+  revision: number;
+  slaMs: number;
+  nodeCount: number;
+  metCount: number;
+  complianceRate: number;
+  p50Ms: number | null;
+  p95Ms: number | null;
+  p99Ms: number | null;
+  violatingNodes: string[];
+}
+
 export class ApiError extends Error {
   readonly code: string;
   readonly requestId: string;
@@ -353,6 +511,172 @@ export const api = {
     request<{ alertId: string; status: string; handleId: string }>(
       `/audit/alerts/${encodeURIComponent(alertId)}/handle`,
       { method: 'POST', body: { ...body, tenantId } },
+    ),
+
+  // ---- ADR-GOV-001：策略治理 / 权限边界 ----
+  governanceAnalyze: (tenantId: number) =>
+    request<{ findings: GovernanceFinding[]; summary: GovernanceSummary }>(
+      `/tenants/${tenantId}/governance/analyze`,
+    ),
+
+  listBoundaries: (tenantId: number) =>
+    request<PageList<PermissionBoundaryVo>>(`/tenants/${tenantId}/boundaries`),
+
+  saveBoundary: (tenantId: number, body: {
+    boundaryId: string; principals: string[]; maximumActions: string[];
+    maximumResources: string[]; description?: string;
+  }) =>
+    request<{ boundaryId: string; tenantId: number; status: string }>(
+      `/tenants/${tenantId}/boundaries`, { method: 'POST', body },
+    ),
+
+  deactivateBoundary: (tenantId: number, boundaryId: string) =>
+    request<{ boundaryId: string; status: string }>(
+      `/tenants/${tenantId}/boundaries/${encodeURIComponent(boundaryId)}/deactivate`,
+      { method: 'POST', body: {} },
+    ),
+
+  reachability: (tenantId: number) =>
+    request<{
+      tenantId: number; policyCount: number; unreachableCount: number;
+      findings: UnreachableFinding[];
+    }>('/authorization/policies/reachability', { query: { tenantId } }),
+
+  // ---- ADR-ORG-001：组织层级 ----
+  listOrgNodes: (organizationId: number) =>
+    request<PageList<OrgNodeVo>>(`/org/${organizationId}/nodes`),
+
+  createOrgNode: (organizationId: number, body: {
+    orgId: number; parentOrgId?: number; nodeType: string; name: string;
+  }) =>
+    request<{ orgId: number; path: string; depth: number }>(
+      `/org/${organizationId}/nodes`, { method: 'POST', body },
+    ),
+
+  checkDelegation: (body: {
+    organizationId: number; userId: number; action: string; targetOrgId: number;
+  }) =>
+    request<{ granted: boolean; userId: number; action: string; targetOrgId: number }>(
+      '/org/delegation/check', { method: 'POST', body },
+    ),
+
+  createAccountFromTemplate: (templateId: string, body: {
+    accountCodeSuffix: string; accountName: string; orgId: number;
+    parentTenantId?: number; tagsOverride?: Record<string, string>;
+  }) =>
+    request<{
+      accountCode: string; idempotencyKey: string; roles: string[];
+      boundaryId: string | null; created: boolean;
+    }>(`/org/account-factory/${encodeURIComponent(templateId)}/create`, { method: 'POST', body }),
+
+  // ---- ADR-RET-001：留存 / 归档 ----
+  listRetentionPolicies: () =>
+    request<PageList<{ policy: RetentionPolicyVo; compliance: ComplianceReport }>>(
+      '/retention/policies',
+    ),
+
+  saveRetentionPolicy: (body: {
+    policyId: string; tenantId: number; onlineDays: number;
+    analyzeDays: number; archiveDays: number;
+  }) =>
+    request<{ policyId: string; compliance: ComplianceReport }>(
+      '/retention/policies', { method: 'POST', body },
+    ),
+
+  retentionCompliance: (tenantId: number) =>
+    request<ComplianceReport>(`/retention/policies/${tenantId}/compliance`),
+
+  tierSummary: (tenantId: number) =>
+    request<{
+      tenantId: number; policy: RetentionPolicyVo; hot: number; warm: number;
+      cold: number; complianceMinDays: number;
+    }>(`/retention/tiers/${tenantId}`),
+
+  generateManifest: (body: { tenantId: number; batchId: string; limit?: number }) =>
+    request<{
+      batchId: string; idempotencyKey: string; eventCount: number; tier: string;
+      objectKey: string; contentSha256: string; status: string;
+    }>('/retention/archive/manifest', { method: 'POST', body }),
+
+  listManifests: (tenantId: number) =>
+    request<PageList<ArchiveManifestVo>>(`/retention/archive/manifests/${tenantId}`),
+
+  publishManifest: (tenantId: number, batchId: string) =>
+    request<{ batchId: string; status: string }>(
+      `/retention/archive/manifest/${tenantId}/${encodeURIComponent(batchId)}/publish`,
+      { method: 'POST', body: {} },
+    ),
+
+  // ---- ADR-ALERT-001：告警规则 / 通道 / SIEM ----
+  listAlertRules: (tenantId: number) =>
+    request<PageList<AlertRuleVo>>(`/alerts/rules/${tenantId}`),
+
+  saveAlertRule: (body: {
+    ruleId: string; tenantId: number; alertType: string; mode: string;
+    thresholdCount?: number; windowMinutes?: number; baselineMultiplier?: number;
+    minBaseline?: number; severity?: string;
+  }) => request<{ ruleId: string; status: string }>('/alerts/rules', { method: 'POST', body }),
+
+  listAlertChannels: (tenantId: number) =>
+    request<PageList<AlertChannelVo>>(`/alerts/channels/${tenantId}`),
+
+  saveAlertChannel: (body: {
+    channelId: string; tenantId: number; channelType: string;
+    endpoint: string; alertTypes?: string[];
+  }) => request<{ channelId: string; status: string }>('/alerts/channels', { method: 'POST', body }),
+
+  listSiemExports: (tenantId: number) =>
+    request<PageList<SiemExportVo>>(`/alerts/siem/exports/${tenantId}`),
+
+  publishSiemExport: (tenantId: number, siemEventId: string) =>
+    request<{ siemEventId: string; status: string }>(
+      `/alerts/siem/exports/${tenantId}/${encodeURIComponent(siemEventId)}/publish`,
+      { method: 'POST', body: {} },
+    ),
+
+  // ---- ADR-P1-001：脱敏 / 投递 / 生效 SLA ----
+  listRedactionRules: (tenantId: number) =>
+    request<PageList<RedactionRuleVo>>(`/redaction/rules/${tenantId}`),
+
+  saveRedactionRule: (body: {
+    ruleId: string; tenantId: number; fieldPath: string; action: string;
+    keepPrefix?: number; keepSuffix?: number;
+  }) => request<{ ruleId: string; status: string }>('/redaction/rules', { method: 'POST', body }),
+
+  listDeliveryDestinations: (tenantId: number) =>
+    request<PageList<DeliveryDestinationVo>>(`/delivery/destinations/${tenantId}`),
+
+  saveDeliveryDestination: (body: {
+    destinationId: string; tenantId: number; destinationType: string; config?: unknown;
+  }) => request<{ destinationId: string; status: string }>(
+    '/delivery/destinations', { method: 'POST', body },
+  ),
+
+  fanoutDelivery: (body: {
+    deliveryId: string; tenantId: number; topic: string; payload: unknown;
+    destinationIds?: string[];
+  }) => request<{
+    deliveryId: string; destinationCount: number;
+    destinations: Array<{ destinationId: string; created: boolean }>;
+  }>('/delivery/fanout', { method: 'POST', body }),
+
+  listDeliveryOutbox: (tenantId: number) =>
+    request<PageList<DeliveryOutboxVo>>(`/delivery/outbox/${tenantId}`),
+
+  publishDelivery: (tenantId: number, destinationId: string, deliveryId: string) =>
+    request<{ deliveryId: string; destinationId: string; status: string }>(
+      `/delivery/outbox/${tenantId}/${encodeURIComponent(destinationId)}/${encodeURIComponent(deliveryId)}/publish`,
+      { method: 'POST', body: {} },
+    ),
+
+  propagationSla: (revision?: number) =>
+    request<{
+      report: SlaReportVo; recentAggregateCompliance: number; slaMs: number;
+    }>('/authorization/propagation/sla', { query: { revision } }),
+
+  reportAck: (body: { nodeId: string; revision: number; ackMs?: number }) =>
+    request<{ nodeId: string; revision: number; ackMs: number }>(
+      '/authorization/propagation/ack', { method: 'POST', body },
     ),
 };
 

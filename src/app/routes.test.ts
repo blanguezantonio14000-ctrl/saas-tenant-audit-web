@@ -50,10 +50,24 @@ test('分组菜单覆盖全部旧入口，一个不丢、无重复', () => {
   }
 });
 
-test('一级分组标识稳定且对应文档 M01/M07', () => {
+test('一级分组标识稳定且对应文档 M01/M07/M08', () => {
   const ids = GROUPS.map((g) => g.id);
   assert.equal(new Set(ids).size, ids.length, '一级分组 id 应唯一');
-  assert.deepEqual(ids, ['M01', 'M07'], '平台端落地文档工作台(M01)与系统管理(M07)两个业务域');
+  // M08 为治理与合规域（ADR-GOV/ORG/RET/ALERT/P1 配套前端）
+  assert.deepEqual(ids, ['M01', 'M07', 'M08'], '工作台(M01)、系统管理(M07)、治理与合规(M08)');
+});
+
+test('治理与合规 6 个入口存在且归属 M08', () => {
+  const governanceRoutes = [
+    'policy-governance', 'org-governance', 'retention',
+    'alert-engineering', 'data-safety', 'delivery-sla',
+  ];
+  for (const id of governanceRoutes) {
+    const g = findGroup(id);
+    assert.ok(g, `${id} 应能反查到分组`);
+    assert.equal(g!.id, 'M08', `${id} 应归属治理与合规域`);
+  }
+  assert.deepEqual(GROUPS.find((g) => g.id === 'M08')!.children.map((m) => m.id), governanceRoutes);
 });
 
 test('每个路由都能反查到唯一分组，面包屑正确', () => {
