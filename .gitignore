@@ -6,8 +6,45 @@ dist/
 .env.*.local
 .DS_Store
 
-# 仓库提交策略：文档类仅放行数据库脚本 .sql
-*.md
+# ============================================================
+# 仓库提交策略（2026-12-19 修订）
+# 允许推送：数据库脚本 .sql、测试代码、README.md/README.en.md、源码与工程配置
+# 禁止推送：docs/ 文档、scripts/ 脚本、.workbuddy/.ai-memory、生成的需求/对比文档
+# 双保险：本文件 + .githooks/pre-commit（core.hooksPath=.githooks）
+# ============================================================
+
+# WorkBuddy / AI 工具痕迹——一律不入库
+.workbuddy/
+.ai-memory/
+*workbuddy*
+*WorkBuddy*
+*WORKBUDDY*
+*worbuddy*
+
+# 生成的需求文档 / 对比文档 / 过程文档（关键词拦截，本地保留）
+*需求文档*
+*需求说明*
+*需求规格*
+*用户需求*
+*需求跟踪*
+*SRS*
+*srs*
+*RTM*
+*rtm*
+*评审报告*
+*调研记录*
+*原型说明*
+*分析报告*
+*差距报告*
+*对比*
+*借鉴*
+*验收报告*
+*压测报告*
+*测试报告*
+*架构审查*
+*方案*
+
+# 文档类型：仅放行数据库脚本 .sql 与 README
 *.MD
 *.mdx
 *.MDX
@@ -33,38 +70,14 @@ dist/
 *.RTF
 *.odt
 *.ODT
+# Windows 下 *.MD 会大小写不敏感匹配 .md，需显式放行 README
+!README.md
+!README.en.md
+!**/README.md
+!**/README.en.md
+# 注：其余 .md 由 docs/ 目录规则与 pre-commit 钩子拦截。
 
-# WorkBuddy 痕迹与生成/对比文档
-*workbuddy*
-*WorkBuddy*
-*WORKBUDDY*
-*worbuddy*
-*需求文档*
-*需求说明*
-*需求规格*
-*用户需求*
-*需求跟踪*
-*SRS*
-*srs*
-*RTM*
-*rtm*
-*评审报告*
-*调研记录*
-*原型说明*
-*分析报告*
-*差距报告*
-*对比*
-*借鉴*
-*验收报告*
-*压测报告*
-*测试用例*
-*测试报告*
-*架构审查*
-*方案*
-
-# ---- 纯文档不入库（2026-12-19 清理）----
-# 说明：叙述性文档/需求文档不再纳入版本库，仅保留代码与程序必需资源
-# （SKILL.md、prompts、resources、测试样本等仍正常入库）。
-# 文档本地保留，集中备份见工作区外 _docs_removed_backup_20261219/。
-/README.en.md
-/README.md
+# 目录级拦截：docs/ 与 scripts/ 整体不推送（数据库脚本 .sql 例外）
+docs/**
+!docs/**/*.sql
+scripts/
